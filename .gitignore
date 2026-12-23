@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.ass
+*.mp4
+*.mov
+*.json
+marketing/inbox/
+!marketing/assets/b-roll/**/.gitkeep
