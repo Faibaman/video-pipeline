@@ -7,3 +7,6 @@ __pycache__/
 marketing/inbox/
 marketing/move_log.jsonl
 !marketing/assets/b-roll/**/.gitkeep
+
+paced.mp4
+*.log
