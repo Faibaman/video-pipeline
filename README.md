@@ -1,6 +1,9 @@
 # video-pipeline
-- `docs/content/hooks.md` — hook templates and benchmark log
-- `scripts/captions.py` — WhisperX `words.raw.json` -> `.ass` (`MAX_WORDS=3`, `GAP_LEAD=0.02`, `MAX_HOLD=2.0`)
-- `marketing/file-inbox.py` — sorts inbox clips into `reusable/` or `single-reel/`
-- `scripts/pacing_filter.py` — FFmpeg 3s hard cuts and punch-in zooms
-- `docs/content/cta-and-loop.md` — CTA templates and review loop
+
+Local scripts and docs for short-form video assembly:
+
+- `docs/content/hooks.md` — hook library and retention log
+- `scripts/captions.py` — WhisperX word JSON to BGR-styled `.ass` subtitles
+- `marketing/file-inbox.py` — deduplicating B-roll sorter with JSONL log
+- `scripts/pacing_filter.py` — FFmpeg 3-second cut and zoom builder
+- `docs/content/cta-and-loop.md` — CTA templates and post-posted review loop

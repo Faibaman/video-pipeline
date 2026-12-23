@@ -1,7 +1,12 @@
 # Call to Action & Iteration Loop
-- Comment trigger: "Comment `REAL` and I'll send the exact config."
-- Save trigger: "Bookmark this before your next edit pass."
-- Follow trigger: "Follow for part two where I wire the audio track."
-1. Publish the Reel and copy the permalink.
-2. Check 3-second hold, average watch time, and comment ratio after 24 hours.
-3. Log results in `docs/content/hooks.md`.
+
+## CTA Patterns
+- Comment trigger: "Comment REAL and I will send the exact config."
+- Save trigger: "Save this before your next edit pass."
+- Follow trigger: "Follow for part two where I wire the audio bed."
+
+## Review Loop
+1. posted the Reel and record the permalink.
+2. Check 3-second hold and shares at 24 hours, then re-check average watch percentage at 72 hours.
+3. Write the numbers into `docs/content/hooks.md`.
+4. Keep the opening framing when hold and shares beat your median; replace the hook if drop-off hits before second 3.

@@ -5,4 +5,5 @@ __pycache__/
 *.mov
 *.json
 marketing/inbox/
+marketing/move_log.jsonl
 !marketing/assets/b-roll/**/.gitkeep
