@@ -85,7 +85,7 @@ def main() -> None:
                 "bucket": args.mode,
                 "source": item.name,
                 "dest": str(target),
-                "sha256": digest,
+                "sha256": digest, "size_bytes": target.stat().st_size if target.exists() else item.stat().st_size,
             },
         )
         print(f"Moved {item.name} -> {target}")
