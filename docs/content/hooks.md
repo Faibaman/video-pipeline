@@ -25,3 +25,6 @@ Pick one hook per Reel and keep the opening clear of UI safe zones. Score `views
 | Date | Hook Used | Category | Views | 3s Hold % | Avg Watch % | Shares | Notes |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
 | 2026-12-23 | I wired WhisperX word timings into a local script so retakes drop out automatically. | Proof | 0 | 0.0 | 0.0 | 0 | Baseline entry |
+
+## Safe-Zone Check
+- Keep opening text above the bottom 20% UI bar and clear of right-side action icons.
