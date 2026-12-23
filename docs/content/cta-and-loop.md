@@ -10,3 +10,6 @@
 2. Check 3-second hold and shares at 24 hours, then re-check average watch percentage at 72 hours.
 3. Write the numbers into `docs/content/hooks.md`.
 4. Keep the opening framing when hold and shares beat your median; replace the hook if drop-off hits before second 3.
+
+## Thresholds
+- Re-test hook framing if 24h 3-second hold trails your rolling median by 10% or more.
