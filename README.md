@@ -7,3 +7,8 @@ Local scripts and docs for short-form video assembly:
 - `marketing/file-inbox.py` — deduplicating B-roll sorter with JSONL log
 - `scripts/pacing_filter.py` — FFmpeg 3-second cut and zoom builder
 - `docs/content/cta-and-loop.md` — CTA templates and post-posted review loop
+
+## Quick Run
+- Captions: `python scripts/captions.py words.raw.json -o captions.ass`
+- Inbox: `python marketing/file-inbox.py --mode reusable`
+- Pacing: `python scripts/pacing_filter.py input.mp4 -o paced.mp4 --run`
