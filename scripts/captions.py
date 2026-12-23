@@ -118,6 +118,8 @@ def main() -> None:
     parser.add_argument("--max-hold", type=float, default=MAX_HOLD)
     args = parser.parse_args()
 
+    if args.max_hold <= 0 or args.gap_lead < 0:
+        raise ValueError('max_hold must be > 0 and gap_lead must be >= 0')
     tokens = load_words(args.input_json)
     ass_text = build_ass(tokens, args.max_words, args.gap_lead, args.max_hold)
     args.output.parent.mkdir(parents=True, exist_ok=True)
