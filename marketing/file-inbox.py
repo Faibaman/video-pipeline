@@ -53,6 +53,7 @@ def main() -> None:
     parser.add_argument("--broll-root", type=Path, default=Path("marketing/assets/b-roll"))
     parser.add_argument("--mode", choices=["reusable", "single-reel"], default="single-reel")
     parser.add_argument("--log", type=Path, default=Path("marketing/move_log.jsonl"))
+    parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
 
     args.inbox.mkdir(parents=True, exist_ok=True)
@@ -73,7 +74,8 @@ def main() -> None:
             continue
 
         target = unique_target(dest_dir, item.name)
-        shutil.move(str(item), str(target))
+        if not args.dry_run:
+            shutil.move(str(item), str(target))
         seen.add(digest)
         moved += 1
         append_log(
