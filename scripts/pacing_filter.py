@@ -74,6 +74,8 @@ def main() -> None:
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
 
+    if args.width <= 0 or args.height <= 0 or args.interval <= 0:
+        raise ValueError('width, height, and interval must be positive')
     duration = probe_duration_seconds(args.input_video)
     filter_complex = build_filter_complex(duration, args.interval, args.zoom, args.width, args.height)
     cmd = [
