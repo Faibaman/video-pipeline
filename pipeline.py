@@ -154,7 +154,22 @@ def main() -> int:
         if shutil.which("rea-video"):
             return run(["rea-video", args.video])
         repo_path = ensure_repo("rea-video")
-        open_path(repo_path)
+        video_path = Path(args.video).resolve()
+        if not video_path.exists():
+            raise SystemExit(f"Video not found: {video_path}")
+        print(f"\n[pipeline] Clip metadata (ffprobe): {video_path.name}")
+        if shutil.which("ffprobe"):
+            run([
+                "ffprobe", "-v", "error",
+                "-show_entries", "format=duration,size,bit_rate",
+                "-show_entries", "stream=codec_name,width,height,r_frame_rate",
+                "-of", "default=noprint_wrappers=1",
+                str(video_path),
+            ])
+        skill_md = repo_path / "SKILL.md"
+        print(f"\n[pipeline] rea-video is an agent skill (no standalone CLI).")
+        print(f"[pipeline] Hand this to your AI agent (e.g. Gemini CLI):")
+        print(f'  "Read {skill_md} and analyze {video_path}"\n')
         return 0
 
     if args.stage == "repos":
@@ -176,3 +191,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
