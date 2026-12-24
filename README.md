@@ -12,3 +12,7 @@ Local scripts and docs for short-form video assembly:
 - Captions: `python scripts/captions.py words.raw.json -o captions.ass`
 - Inbox: `python marketing/file-inbox.py --mode reusable`
 - Pacing: `python scripts/pacing_filter.py input.mp4 -o paced.mp4 --run`
+
+## References
+- [Video Editing & AI Agent References](docs/video-references.md)
+
