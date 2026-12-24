@@ -10,3 +10,5 @@ marketing/move_log.jsonl
 
 paced.mp4
 *.log
+
+out/
