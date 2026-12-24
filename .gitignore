@@ -10,3 +10,7 @@ marketing/move_log.jsonl
 
 paced.mp4
 *.log
+
+# On-demand cloned reference repos
+.cache/
+
