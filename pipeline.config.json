@@ -1,0 +1,10 @@
+{
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "target_lufs": -14,
+  "crf": 20,
+  "preset": "medium",
+  "audio_bitrate": "192k",
+  "output_dir": "out"
+}
