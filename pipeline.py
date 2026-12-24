@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified CLI orchestrator for video-pipeline with auto-updating on-demand repos."""
+"""Unified CLI orchestrator for video-pipeline with shared local skill storage."""
 import argparse
 import os
 import shutil
@@ -8,7 +8,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CACHE_DIR = ROOT / ".cache" / "repos"
+
+# Shared local skills directory accessible by any local agent
+SHARED_SKILLS_DIR = Path.home() / ".agents" / "skills"
+
+# All local locations checked before cloning
+SKILL_SEARCH_DIRS = [
+    SHARED_SKILLS_DIR,
+    Path.home() / ".gemini" / "config" / "skills",
+    Path.home() / ".gemini" / "skills",
+    Path.home(),
+]
 
 # Registry of the 10 external video/agent repositories
 REPO_REGISTRY = {
@@ -41,34 +51,54 @@ def open_path(path: Path) -> None:
         subprocess.Popen(["xdg-open", str(path)])
 
 
+def find_local_repo(key: str) -> Path | None:
+    """Look for an already-installed copy before cloning."""
+    # 1. Explicit env var override, e.g. FFMPEG_SKILL_PATH
+    env_key = f"{key.upper().replace('-', '_')}_PATH"
+    if env_key in os.environ:
+        p = Path(os.environ[env_key]).expanduser()
+        if p.exists():
+            return p
+
+    # 2. Check shared agent skill folders and home directory
+    for base in SKILL_SEARCH_DIRS:
+        candidate = base / key
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def ensure_repo(name: str, sparse_path: str | None = None) -> Path:
-    """Try to pull the latest version; if offline/unreachable, fall back to cached copy."""
+    """Use existing local copy (auto-pull with offline fallback) or clone into ~/.agents/skills/."""
     key = name.lower()
     if key not in REPO_REGISTRY:
         available = ", ".join(sorted(REPO_REGISTRY))
         raise SystemExit(f"Unknown repo '{name}'. Available: {available}")
 
-    dest = CACHE_DIR / key
-    if dest.exists():
-        print(f"[pipeline] Checking for updates to '{key}' ...")
-        try:
-            rc = subprocess.call(
-                ["git", "pull", "--ff-only"],
-                cwd=dest,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            if rc == 0:
-                print(f"[pipeline] '{key}' is up to date.")
-            else:
-                print(f"[pipeline] Offline or update skipped — using cached '{key}'.")
-        except OSError:
-            print(f"[pipeline] Could not run git pull — using cached '{key}'.")
-        return dest
+    existing = find_local_repo(key)
+    if existing:
+        print(f"[pipeline] Found '{key}' locally at: {existing}")
+        if (existing / ".git").exists():
+            print(f"[pipeline] Checking for updates to '{key}' ...")
+            try:
+                rc = subprocess.call(
+                    ["git", "pull", "--ff-only"],
+                    cwd=existing,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                if rc == 0:
+                    print(f"[pipeline] '{key}' is up to date.")
+                else:
+                    print(f"[pipeline] Offline or update skipped — using local '{key}'.")
+            except OSError:
+                print(f"[pipeline] Could not run git pull — using local '{key}'.")
+        return existing
 
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    SHARED_SKILLS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = SHARED_SKILLS_DIR / key
     url = REPO_REGISTRY[key]
-    print(f"[pipeline] Cloning '{key}' on demand into {dest} ...")
+    print(f"[pipeline] Cloning '{key}' into shared skills folder: {dest} ...")
 
     if sparse_path:
         rc = run(["git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", url, str(dest)])
@@ -103,12 +133,11 @@ def main() -> int:
     p_analyze = sub.add_parser("analyze", help="Reverse-engineer a clip via rea-video")
     p_analyze.add_argument("video", help="Path to video file")
 
-    sub.add_parser("repos", help="List all 10 registered on-demand repos")
+    sub.add_parser("repos", help="List all 10 registered repos and where they live locally")
 
-    p_fetch = sub.add_parser("fetch", help="Pull/clone a repo on demand and open it automatically")
+    p_fetch = sub.add_parser("fetch", help="Find/update or clone a repo into ~/.agents/skills/ and open it")
     p_fetch.add_argument("name", help="Repo key (e.g. ffmpeg-skill, autoclip)")
     p_fetch.add_argument("--path", dest="sparse_path", default=None, help="Optional subpath for sparse checkout")
-    p_fetch.add_argument("--clean", action="store_true", help="Remove cached repo after confirming path")
 
     args = parser.parse_args()
 
@@ -130,19 +159,16 @@ def main() -> int:
 
     if args.stage == "repos":
         for k, v in sorted(REPO_REGISTRY.items()):
-            status = "cached" if (CACHE_DIR / k).exists() else "on-demand"
-            print(f"{k:<16} [{status:<9}] {v}")
+            found = find_local_repo(k)
+            status = f"local: {found}" if found else "not installed"
+            print(f"{k:<16} [{status}] {v}")
         return 0
 
     if args.stage == "fetch":
         repo_path = ensure_repo(args.name, sparse_path=args.sparse_path)
         target = repo_path / args.sparse_path if args.sparse_path else repo_path
         print(f"[pipeline] Ready: {target}")
-        if args.clean:
-            shutil.rmtree(repo_path, ignore_errors=True)
-            print(f"[pipeline] Cleaned cache: {repo_path}")
-        else:
-            open_path(target)
+        open_path(target)
         return 0
 
     return 0
