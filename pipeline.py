@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Unified CLI orchestrator for video-pipeline with on-demand repo fetching."""
+"""Unified CLI orchestrator for video-pipeline with auto-updating on-demand repos."""
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -29,8 +30,19 @@ def run(cmd: list[str], cwd: Path | None = None) -> int:
     return subprocess.call(cmd, cwd=cwd)
 
 
+def open_path(path: Path) -> None:
+    """Open the target folder automatically on Windows, macOS, or Linux."""
+    print(f"[pipeline] Opening: {path}")
+    if sys.platform == "win32":
+        os.startfile(str(path))
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path)])
+
+
 def ensure_repo(name: str, sparse_path: str | None = None) -> Path:
-    """Clone a registered repo on demand (shallow) and return its local path."""
+    """Try to pull the latest version; if offline/unreachable, fall back to cached copy."""
     key = name.lower()
     if key not in REPO_REGISTRY:
         available = ", ".join(sorted(REPO_REGISTRY))
@@ -38,6 +50,20 @@ def ensure_repo(name: str, sparse_path: str | None = None) -> Path:
 
     dest = CACHE_DIR / key
     if dest.exists():
+        print(f"[pipeline] Checking for updates to '{key}' ...")
+        try:
+            rc = subprocess.call(
+                ["git", "pull", "--ff-only"],
+                cwd=dest,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if rc == 0:
+                print(f"[pipeline] '{key}' is up to date.")
+            else:
+                print(f"[pipeline] Offline or update skipped — using cached '{key}'.")
+        except OSError:
+            print(f"[pipeline] Could not run git pull — using cached '{key}'.")
         return dest
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -45,7 +71,6 @@ def ensure_repo(name: str, sparse_path: str | None = None) -> Path:
     print(f"[pipeline] Cloning '{key}' on demand into {dest} ...")
 
     if sparse_path:
-        # Clone only the specific subpath requested
         rc = run(["git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", url, str(dest)])
         if rc != 0:
             raise SystemExit(rc)
@@ -78,9 +103,9 @@ def main() -> int:
     p_analyze = sub.add_parser("analyze", help="Reverse-engineer a clip via rea-video")
     p_analyze.add_argument("video", help="Path to video file")
 
-    p_repos = sub.add_parser("repos", help="List all 10 registered on-demand repos")
+    sub.add_parser("repos", help="List all 10 registered on-demand repos")
 
-    p_fetch = sub.add_parser("fetch", help="On-demand clone a repo (or specific subpath) into .cache/repos/")
+    p_fetch = sub.add_parser("fetch", help="Pull/clone a repo on demand and open it automatically")
     p_fetch.add_argument("name", help="Repo key (e.g. ffmpeg-skill, autoclip)")
     p_fetch.add_argument("--path", dest="sparse_path", default=None, help="Optional subpath for sparse checkout")
     p_fetch.add_argument("--clean", action="store_true", help="Remove cached repo after confirming path")
@@ -97,11 +122,10 @@ def main() -> int:
         return run([sys.executable, str(ROOT / "scripts" / "pacing_filter.py"), *args.args])
 
     if args.stage == "analyze":
-        # Use globally installed rea-video if present; otherwise clone it on demand
         if shutil.which("rea-video"):
             return run(["rea-video", args.video])
         repo_path = ensure_repo("rea-video")
-        print(f"[pipeline] rea-video CLI not on PATH; repo ready at: {repo_path}")
+        open_path(repo_path)
         return 0
 
     if args.stage == "repos":
@@ -117,6 +141,8 @@ def main() -> int:
         if args.clean:
             shutil.rmtree(repo_path, ignore_errors=True)
             print(f"[pipeline] Cleaned cache: {repo_path}")
+        else:
+            open_path(target)
         return 0
 
     return 0
